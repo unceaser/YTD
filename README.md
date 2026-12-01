@@ -1,6 +1,6 @@
 # UVD by Y. Pylypchuk
 
-A desktop video, photo and GIF downloader with a modern dark UI, written in Rust with [Slint](https://slint.dev) on top of [yt-dlp](https://github.com/yt-dlp/yt-dlp) and [gallery-dl](https://codeberg.org/mikf/gallery-dl). Version 1.3.0. The Android version lives in `android/` (see its own README).
+A desktop video, photo and GIF downloader with a modern dark UI, written in Rust with [Slint](https://slint.dev) on top of [yt-dlp](https://github.com/yt-dlp/yt-dlp) and [gallery-dl](https://codeberg.org/mikf/gallery-dl). Version 1.4.0. The Android version lives in `android/` (see its own README).
 
 ## Features
 
