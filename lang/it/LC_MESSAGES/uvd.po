@@ -1,0 +1,208 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: it\n"
+
+msgctxt "AppWindow"
+msgid "Downloads in progress: {}"
+msgstr "Download in corso: {}"
+
+msgctxt "AppWindow"
+msgid "Video downloader"
+msgstr "Scarica video"
+
+msgctxt "AppWindow"
+msgid "Settings"
+msgstr "Impostazioni"
+
+msgctxt "AppWindow"
+msgid "Paste a link from YouTube, TikTok, X, Instagram…"
+msgstr "Incolla un link da YouTube, TikTok, X, Instagram…"
+
+msgctxt "AppWindow"
+msgid "Paste"
+msgstr "Incolla"
+
+msgctxt "AppWindow"
+msgid "Download"
+msgstr "Scarica"
+
+msgctxt "AppWindow"
+msgid "Video"
+msgstr "Video"
+
+msgctxt "AppWindow"
+msgid "Audio"
+msgstr "Audio"
+
+msgctxt "AppWindow"
+msgid "Photos & GIFs"
+msgstr "Foto e GIF"
+
+msgctxt "AppWindow"
+msgid "Best"
+msgstr "Migliore"
+
+msgctxt "AppWindow"
+msgid "Saves all photos and GIFs of a post"
+msgstr "Salva tutte le foto e le GIF di un post"
+
+msgctxt "AppWindow"
+msgid "Subtitles"
+msgstr "Sottotitoli"
+
+msgctxt "AppWindow"
+msgid "Embed cover image"
+msgstr "Incorpora copertina"
+
+msgctxt "AppWindow"
+msgid "Browser cookies (18+)"
+msgstr "Cookie del browser (18+)"
+
+msgctxt "AppWindow"
+msgid "Nothing here yet"
+msgstr "Ancora niente qui"
+
+msgctxt "AppWindow"
+msgid "Paste a link above and press Download."
+msgstr "Incolla un link qui sopra e premi «Scarica»."
+
+msgctxt "AppWindow"
+msgid "Change folder"
+msgstr "Cambia cartella"
+
+msgctxt "AppWindow"
+msgid "Open folder"
+msgstr "Apri cartella"
+
+msgctxt "AppWindow"
+msgid "Clear finished"
+msgstr "Rimuovi completati"
+
+msgctxt "AppWindow"
+msgid "Language"
+msgstr "Lingua"
+
+msgctxt "AppWindow"
+msgid "Age-restricted videos"
+msgstr "Video con limiti di età"
+
+msgctxt "AppWindow"
+msgid "Some videos only play when you're signed in. UVD can borrow the sign-in cookies from a browser where you're logged in (YouTube, X, TikTok, Instagram). Nothing is uploaded; the cookies go straight to the download tools on this computer."
+msgstr "Alcuni video sono disponibili solo dopo l'accesso. UVD può usare i cookie di accesso di un browser in cui hai effettuato il login (YouTube, X, TikTok, Instagram). Non viene caricato nulla: i cookie passano direttamente agli strumenti di download su questo computer."
+
+msgctxt "AppWindow"
+msgid "Sign in with your browser"
+msgstr "Accedi con il tuo browser"
+
+msgctxt "AppWindow"
+msgid "Opens your default browser in a separate window just for UVD. The sign-in is saved on this computer."
+msgstr "Apre il tuo browser predefinito in una finestra separata solo per UVD. L'accesso viene salvato su questo computer."
+
+msgctxt "AppWindow"
+msgid "Cancel"
+msgstr "Annulla"
+
+msgctxt "AppWindow"
+msgid "Sign out"
+msgstr "Esci"
+
+msgctxt "AppWindow"
+msgid "Use browser cookies"
+msgstr "Usa i cookie del browser"
+
+msgctxt "AppWindow"
+msgid "Firefox is the most reliable. Chrome and Edge lock their cookies while running, so close them first or use a cookies.txt file instead."
+msgstr "Firefox è il più affidabile. Chrome ed Edge bloccano i propri cookie mentre sono aperti: chiudili prima oppure usa un file cookies.txt."
+
+msgctxt "AppWindow"
+msgid "No cookies.txt file selected"
+msgstr "Nessun file cookies.txt selezionato"
+
+msgctxt "AppWindow"
+msgid "Remove"
+msgstr "Rimuovi"
+
+msgctxt "AppWindow"
+msgid "Choose file"
+msgstr "Scegli file"
+
+msgctxt "AppWindow"
+msgid "Subtitle languages"
+msgstr "Lingue dei sottotitoli"
+
+msgctxt "AppWindow"
+msgid "Language codes separated by commas, used when Subtitles is on."
+msgstr "Codici lingua separati da virgole; valgono quando «Sottotitoli» è attivo."
+
+msgctxt "AppWindow"
+msgid "Downloads at the same time"
+msgstr "Download simultanei"
+
+msgctxt "AppWindow"
+msgid "Font"
+msgstr "Carattere"
+
+msgctxt "AppWindow"
+msgid "yt-dlp version unknown"
+msgstr "Versione di yt-dlp sconosciuta"
+
+msgctxt "AppWindow"
+msgid "yt-dlp version {}"
+msgstr "Versione di yt-dlp: {}"
+
+msgctxt "AppWindow"
+msgid "Updating…"
+msgstr "Aggiornamento…"
+
+msgctxt "AppWindow"
+msgid "Check for update"
+msgstr "Cerca aggiornamenti"
+
+msgctxt "AppWindow"
+msgid "If downloads suddenly stop working, updating yt-dlp usually fixes it."
+msgstr "Se i download smettono di funzionare all'improvviso, di solito basta aggiornare yt-dlp."
+
+msgctxt "AppWindow"
+msgid "Version {}"
+msgstr "Versione {}"
+
+msgctxt "AppWindow"
+msgid "Developed by Y. Pylypchuk"
+msgstr "Sviluppato da Y. Pylypchuk"
+
+msgctxt "AppWindow"
+msgid "Choose videos to download"
+msgstr "Scegli i video da scaricare"
+
+msgctxt "AppWindow"
+msgid "Select all"
+msgstr "Seleziona tutti"
+
+msgctxt "AppWindow"
+msgid "Clear selection"
+msgstr "Deseleziona tutti"
+
+msgctxt "AppWindow"
+msgid "Selected: {} of {}"
+msgstr "Selezionati: {} di {}"
+
+msgctxt "AppWindow"
+msgid "Download selected ({})"
+msgstr "Scarica selezionati ({})"
+
+msgctxt "AppWindow"
+msgid "Setting up UVD"
+msgstr "Configurazione di UVD"
+
+msgctxt "AppWindow"
+msgid "Setup didn't finish"
+msgstr "Configurazione non completata"
+
+msgctxt "AppWindow"
+msgid "Downloading the tools UVD needs (yt-dlp, FFmpeg, Deno, gallery-dl) from their official release pages. This happens once and takes a minute or two."
+msgstr "Scaricamento degli strumenti necessari a UVD (yt-dlp, FFmpeg, Deno, gallery-dl) dalle pagine ufficiali. Succede una sola volta e richiede uno o due minuti."
+
+msgctxt "AppWindow"
+msgid "Try again"
+msgstr "Riprova"

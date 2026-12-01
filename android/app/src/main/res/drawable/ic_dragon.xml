@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The UVD dragon on its gradient tile (in-app logo). Written by tools/make_logo.ps1. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="64dp"
+    android:height="64dp"
+    android:viewportWidth="256"
+    android:viewportHeight="256">
+    <path android:pathData="M 58 0 L 198 0 C 230 0 256 26 256 58 L 256 198 C 256 230 230 256 198 256 L 58 256 C 26 256 0 230 0 198 L 0 58 C 0 26 26 0 58 0 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:startX="0" android:startY="0" android:endX="256" android:endY="256" android:type="linear">
+                <item android:offset="0" android:color="#FF7B6CFF" />
+                <item android:offset="1" android:color="#FF3FB8FF" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:fillColor="#FFFFFFFF" android:pathData="M 74 92 C 50 80 30 52 38 14 C 48 42 76 60 108 72 Z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M 182 92 C 206 80 226 52 218 14 C 208 42 180 60 148 72 Z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M 54 112 L 20 100 L 32 126 L 14 140 L 36 148 L 26 168 L 56 162 Z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M 202 112 L 236 100 L 224 126 L 242 140 L 220 148 L 230 168 L 200 162 Z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M 128 62 C 158 62 188 74 202 100 C 214 124 210 150 198 170 C 192 182 186 196 176 206 C 164 218 146 224 128 224 C 110 224 92 218 80 206 C 70 196 64 182 58 170 C 46 150 42 124 54 100 C 68 74 98 62 128 62 Z" />
+    <path android:fillColor="#FF4A55D8" android:pathData="M 128 64 L 139 92 L 128 114 L 117 92 Z" />
+    <path android:fillColor="#FF4A55D8" android:pathData="M 104 72 L 114 94 L 100 90 Z" />
+    <path android:fillColor="#FF4A55D8" android:pathData="M 152 72 L 142 94 L 156 90 Z" />
+    <path android:fillColor="#FF4A55D8" android:pathData="M 64 166 L 84 171 L 71 182 Z" />
+    <path android:fillColor="#FF4A55D8" android:pathData="M 192 166 L 172 171 L 185 182 Z" />
+    <path android:fillColor="#FF4A55D8" android:pathData="M 76 188 L 93 189 L 85 201 Z" />
+    <path android:fillColor="#FF4A55D8" android:pathData="M 180 188 L 163 189 L 171 201 Z" />
+    <path android:fillColor="#FF4A55D8" android:pathData="M 68 122 C 86 114 108 124 118 146 C 100 154 78 146 68 122 Z" />
+    <path android:fillColor="#FF4A55D8" android:pathData="M 188 122 C 170 114 148 124 138 146 C 156 154 178 146 188 122 Z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M 95 124 C 99 131 99 141 95 148 C 91 141 91 131 95 124 Z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M 161 124 C 157 131 157 141 161 148 C 165 141 165 131 161 124 Z" />
+    <path android:fillColor="#FF4A55D8" android:pathData="M 108 176 C 112 172 119 174 120 181 C 116 186 110 184 108 176 Z" />
+    <path android:fillColor="#FF4A55D8" android:pathData="M 148 176 C 144 172 137 174 136 181 C 140 186 146 184 148 176 Z" />
+    <path android:fillColor="#FF4A55D8" android:pathData="M 94 196 C 108 207 148 207 162 196 L 165 201 C 150 214 106 214 91 201 Z" />
+    <path android:fillColor="#FF4A55D8" android:pathData="M 104 207 L 110 219 L 116 209 Z" />
+    <path android:fillColor="#FF4A55D8" android:pathData="M 152 207 L 146 219 L 140 209 Z" />
+</vector>

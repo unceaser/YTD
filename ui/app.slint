@@ -1,0 +1,1237 @@
+import { ListView, ScrollView } from "std-widgets.slint";
+import "fonts/Inter-Regular.otf";
+import "fonts/Inter-SemiBold.otf";
+import "fonts/Inter-Bold.otf";
+import "fonts/Literata-Regular.ttf";
+import "fonts/Literata-SemiBold.ttf";
+import "fonts/Literata-Bold.ttf";
+
+// status: 0 fetching, 1 queued, 2 downloading, 3 processing, 4 done, 5 failed, 6 cancelled
+export struct QueueItem {
+    id: int,
+    title: string,
+    subtitle: string,
+    thumb: image,
+    has-thumb: bool,
+    status: int,
+    progress: float,
+    detail: string,
+    audio: bool,
+    age: bool,
+}
+
+// One video of a playlist in the "choose videos" dialog.
+export struct PickItem {
+    number: int,
+    title: string,
+    info: string, // channel name
+    duration: string,
+    thumb: image,
+    has-thumb: bool,
+    checked: bool,
+}
+
+global Theme {
+    out property <color> bg: #0d0e12;
+    out property <color> surface: #15171d;
+    out property <color> surface-2: #1c1f27;
+    out property <color> surface-3: #262a35;
+    out property <color> border: #272b36;
+    out property <color> text: #eef0f6;
+    out property <color> muted: #a6acbd;
+    out property <color> accent: #7b6cff;
+    out property <color> accent-2: #3fb8ff;
+    out property <color> ok: #3ddc97;
+    out property <color> err: #ff6b6b;
+    out property <color> warn: #ffb454;
+    out property <brush> accent-gradient: @linear-gradient(90deg, #7b6cff 0%, #3fb8ff 100%);
+}
+
+component IconButton inherits Rectangle {
+    in property <image> icon;
+    in property <color> tint: Theme.muted;
+    callback clicked;
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+    background: ta.pressed ? Theme.surface-3 : ta.has-hover ? Theme.surface-2 : transparent;
+    animate background { duration: 120ms; }
+    Image {
+        source: root.icon;
+        colorize: ta.has-hover ? Theme.text : root.tint;
+        width: 16px;
+        height: 16px;
+    }
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+// Close cross for the top right corner of a panel. The cross itself, not the hover square
+// around it, lines up with the right edge of the content below.
+component CloseButton inherits Rectangle {
+    callback clicked;
+    width: 24px;
+    height: 32px;
+    IconButton {
+        x: 0;
+        y: 0;
+        icon: @image-url("icons/close.svg");
+        clicked => { root.clicked(); }
+    }
+}
+
+component Button inherits Rectangle {
+    in property <string> text;
+    in property <image> icon;
+    in property <bool> has-icon: false;
+    in property <bool> primary: false;
+    in property <bool> enabled: true;
+    callback clicked;
+    height: 40px;
+    border-radius: 11px;
+    opacity: root.enabled ? 1.0 : 0.45;
+    background: root.primary ? Theme.accent-gradient : Theme.surface-2;
+    border-width: root.primary ? 0px : 1px;
+    border-color: Theme.border;
+    Rectangle {
+        border-radius: parent.border-radius;
+        background: white;
+        opacity: !root.enabled ? 0 : ta.pressed ? 0.02 : ta.has-hover ? 0.10 : 0;
+        animate opacity { duration: 120ms; }
+    }
+    HorizontalLayout {
+        padding-left: 16px;
+        padding-right: 16px;
+        spacing: 8px;
+        alignment: center;
+        if root.has-icon: VerticalLayout {
+            alignment: center;
+            Image {
+                source: root.icon;
+                colorize: root.primary ? white : Theme.text;
+                width: 16px;
+                height: 16px;
+            }
+        }
+        Text {
+            text: root.text;
+            color: root.primary ? white : Theme.text;
+            font-size: 14px;
+            font-weight: 600;
+            vertical-alignment: center;
+        }
+    }
+    ta := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+component Switch inherits Rectangle {
+    in-out property <bool> checked;
+    callback toggled;
+    width: 38px;
+    height: 22px;
+    border-radius: 11px;
+    background: root.checked ? Theme.accent : Theme.surface-3;
+    animate background { duration: 150ms; }
+    Rectangle {
+        x: root.checked ? 18px : 2px;
+        y: 2px;
+        width: 18px;
+        height: 18px;
+        border-radius: 9px;
+        background: white;
+        animate x { duration: 150ms; easing: ease-out; }
+    }
+    TouchArea {
+        mouse-cursor: pointer;
+        clicked => {
+            root.checked = !root.checked;
+            root.toggled();
+        }
+    }
+}
+
+component CheckMark inherits Rectangle {
+    in property <bool> checked;
+    width: 20px;
+    height: 20px;
+    border-radius: 6px;
+    background: root.checked ? Theme.accent : transparent;
+    border-width: root.checked ? 0px : 1.5px;
+    border-color: Theme.muted;
+    animate background { duration: 100ms; }
+    if root.checked: Image {
+        source: @image-url("icons/check.svg");
+        colorize: white;
+        width: 14px;
+        height: 14px;
+    }
+}
+
+component LabeledSwitch inherits HorizontalLayout {
+    in property <string> text;
+    in-out property <bool> checked <=> sw.checked;
+    callback toggled;
+    spacing: 9px;
+    alignment: start;
+    VerticalLayout {
+        alignment: center;
+        sw := Switch {
+            toggled => { root.toggled(); }
+        }
+    }
+    Text {
+        text: root.text;
+        color: root.checked ? Theme.text : Theme.muted;
+        font-size: 13px;
+        vertical-alignment: center;
+    }
+}
+
+component Segmented inherits Rectangle {
+    in property <[string]> options;
+    in-out property <int> current;
+    callback changed;
+    height: 36px;
+    border-radius: 11px;
+    background: Theme.surface;
+    border-width: 1px;
+    border-color: Theme.border;
+    HorizontalLayout {
+        padding: 3px;
+        spacing: 2px;
+        for opt[i] in root.options: Rectangle {
+            border-radius: 8px;
+            background: i == root.current ? Theme.surface-3 : ta.has-hover ? Theme.surface-2 : transparent;
+            min-width: t.preferred-width + 22px;
+            animate background { duration: 120ms; }
+            t := Text {
+                text: opt;
+                color: i == root.current ? Theme.text : Theme.muted;
+                font-size: 13px;
+                font-weight: i == root.current ? 600 : 400;
+            }
+            ta := TouchArea {
+                mouse-cursor: pointer;
+                clicked => {
+                    if (root.current != i) {
+                        root.current = i;
+                        root.changed();
+                    }
+                }
+            }
+        }
+    }
+}
+
+component Field inherits Rectangle {
+    in-out property <string> text <=> input.text;
+    in property <string> placeholder;
+    callback accepted;
+    callback edited;
+    public function paste() {
+        input.select-all();
+        input.paste();
+    }
+    forward-focus: input;
+    height: 44px;
+    border-radius: 12px;
+    background: Theme.surface;
+    border-width: 1px;
+    border-color: input.has-focus ? Theme.accent : Theme.border;
+    animate border-color { duration: 120ms; }
+    Rectangle {
+        x: 14px;
+        width: parent.width - 28px;
+        height: parent.height;
+        clip: true;
+        Text {
+            x: 0;
+            width: parent.width;
+            text: root.placeholder;
+            visible: input.text == "";
+            color: Theme.muted;
+            font-size: 14px;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+        input := TextInput {
+            property <length> shift;
+            x: min(0px, max(parent.width - self.width - self.text-cursor-width, self.shift));
+            width: max(parent.width - self.text-cursor-width, self.preferred-width);
+            height: parent.height;
+            color: Theme.text;
+            font-size: 14px;
+            single-line: true;
+            vertical-alignment: center;
+            selection-background-color: Theme.accent.with-alpha(0.45);
+            selection-foreground-color: Theme.text;
+            accepted => { root.accepted(); }
+            edited => { root.edited(); }
+            // Slint recognises Ctrl+V, C, X and A by the Latin letter, so on a Cyrillic keyboard
+            // layout they never fire. Handle the letters those keys produce there, plus Shift+Insert.
+            key-pressed(event) => {
+                if (event.modifiers.control && !event.modifiers.alt) {
+                    if (event.text == "м" || event.text == "М") {
+                        self.paste();
+                        return accept;
+                    }
+                    if (event.text == "с" || event.text == "С" || event.text == Key.Insert) {
+                        self.copy();
+                        return accept;
+                    }
+                    if (event.text == "ч" || event.text == "Ч") {
+                        self.cut();
+                        return accept;
+                    }
+                    if (event.text == "ф" || event.text == "Ф") {
+                        self.select-all();
+                        return accept;
+                    }
+                }
+                if (event.modifiers.shift && event.text == Key.Insert) {
+                    self.paste();
+                    return accept;
+                }
+                reject
+            }
+            // Keep the caret in view when the text is longer than the field.
+            cursor-position-changed(pos) => {
+                if (pos.x + self.shift < 0px) {
+                    self.shift = -pos.x;
+                } else if (pos.x + self.shift > parent.width - self.text-cursor-width) {
+                    self.shift = parent.width - pos.x - self.text-cursor-width;
+                }
+            }
+        }
+    }
+}
+
+component SectionTitle inherits Text {
+    color: Theme.text;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+component Hint inherits Text {
+    color: Theme.muted;
+    font-size: 13px;
+    wrap: word-wrap;
+}
+
+component QueueCard inherits Rectangle {
+    in property <QueueItem> item;
+    callback cancel;
+    callback retry;
+    callback remove;
+    callback reveal;
+
+    property <bool> active: item.status <= 3;
+    property <color> status-color: item.status == 4 ? Theme.ok : item.status == 5 ? Theme.err : item.status == 6 ? Theme.muted : Theme.accent-2;
+
+    border-radius: 14px;
+    background: Theme.surface;
+    border-width: 1px;
+    border-color: Theme.border;
+
+    HorizontalLayout {
+        padding: 10px;
+        padding-right: 12px;
+        spacing: 14px;
+
+        // preview
+        Rectangle {
+            width: 122px;
+            border-radius: 9px;
+            background: Theme.surface-3;
+            clip: true;
+            if !root.item.has-thumb: Image {
+                source: root.item.audio ? @image-url("icons/music.svg") : @image-url("icons/video.svg");
+                colorize: Theme.muted;
+                width: 22px;
+                height: 22px;
+            }
+            if root.item.has-thumb: Image {
+                source: root.item.thumb;
+                width: parent.width;
+                height: parent.height;
+                image-fit: cover;
+            }
+            if root.item.age: Rectangle {
+                x: 6px;
+                y: 6px;
+                width: 30px;
+                height: 18px;
+                border-radius: 5px;
+                background: #000000c0;
+                Text {
+                    text: "18+";
+                    color: Theme.warn;
+                    font-size: 11px;
+                    font-weight: 700;
+                }
+            }
+        }
+
+        VerticalLayout {
+            alignment: center;
+            spacing: 5px;
+            horizontal-stretch: 1;
+            Text {
+                text: root.item.title;
+                color: Theme.text;
+                font-size: 15px;
+                font-weight: 600;
+                overflow: elide;
+            }
+            Text {
+                text: root.item.subtitle;
+                color: Theme.muted;
+                font-size: 13px;
+                overflow: elide;
+            }
+            // progress track
+            Rectangle {
+                height: 5px;
+                border-radius: 2.5px;
+                background: Theme.surface-3;
+                clip: true;
+                visible: root.item.status != 5 && root.item.status != 6;
+                // determinate
+                if root.item.status == 2 || root.item.status == 4: Rectangle {
+                    x: 0;
+                    width: parent.width * clamp(root.item.progress, 0, 1);
+                    border-radius: 2.5px;
+                    background: root.item.status == 4 ? Theme.ok : Theme.accent-gradient;
+                    animate width { duration: 180ms; easing: ease-out; }
+                }
+                // busy
+                if root.item.status == 0 || root.item.status == 3: Rectangle {
+                    property <float> t: mod(animation-tick() / 1ms, 1300) / 1300;
+                    x: (parent.width + self.width) * self.t - self.width;
+                    width: parent.width * 0.3;
+                    border-radius: 2.5px;
+                    background: Theme.accent-gradient;
+                }
+            }
+            HorizontalLayout {
+                spacing: 6px;
+                if root.item.status == 4 || root.item.status == 5: VerticalLayout {
+                    alignment: center;
+                    Image {
+                        source: root.item.status == 4 ? @image-url("icons/check.svg") : @image-url("icons/alert.svg");
+                        colorize: root.status-color;
+                        width: 13px;
+                        height: 13px;
+                    }
+                }
+                Text {
+                    text: root.item.detail;
+                    color: root.item.status == 5 ? Theme.err : root.item.status == 4 ? Theme.ok : Theme.muted;
+                    font-size: 13px;
+                    overflow: elide;
+                    horizontal-stretch: 1;
+                }
+            }
+        }
+
+        VerticalLayout {
+            alignment: center;
+            HorizontalLayout {
+                spacing: 2px;
+                if root.item.status == 4: IconButton {
+                    icon: @image-url("icons/folder.svg");
+                    clicked => { root.reveal(); }
+                }
+                if root.item.status == 5 || root.item.status == 6: IconButton {
+                    icon: @image-url("icons/retry.svg");
+                    clicked => { root.retry(); }
+                }
+                if !root.active: IconButton {
+                    icon: @image-url("icons/trash.svg");
+                    clicked => { root.remove(); }
+                }
+                if root.active: IconButton {
+                    icon: @image-url("icons/close.svg");
+                    clicked => { root.cancel(); }
+                }
+            }
+        }
+    }
+}
+
+export component AppWindow inherits Window {
+    // options (saved between runs)
+    in-out property <int> mode-index; // 0 video, 1 audio, 2 photos and GIFs
+    in property <string> app-version;
+    in-out property <int> quality-index;
+    in-out property <int> container-index;
+    in-out property <int> audio-format-index;
+    in-out property <bool> subtitles;
+    in-out property <bool> embed-thumb;
+    in-out property <bool> use-cookies;
+    in-out property <int> browser-index;
+    in-out property <string> cookies-file;
+    in-out property <string> sub-langs;
+    in-out property <int> concurrency-index;
+    in-out property <int> font-index;
+    in-out property <int> language-index; // 0 English, 1 Ukrainian, 2 German, 3 Italian, 4 Spanish
+    in property <string> out-dir;
+
+    // queue
+    in property <[QueueItem]> items;
+    in property <int> active-count;
+    in property <int> finished-count;
+
+    // first-run setup and updates
+    in property <bool> setup-visible;
+    in property <string> setup-text;
+    in property <float> setup-progress; // below 0 = unknown
+    in property <string> setup-error;
+    in property <string> ytdlp-version;
+    in property <bool> updating;
+    in property <string> update-note;
+
+    // sign-in through the user's own browser
+    in property <bool> signin-busy;
+    in property <bool> signin-failed;
+    in property <bool> signed-in;
+    in property <string> signin-status;
+
+    // choosing the videos of a playlist
+    in property <bool> picker-visible;
+    in property <string> picker-title;
+    in property <[PickItem]> picker-items;
+    in property <int> picker-selected;
+    callback picker-toggle(int);
+    callback picker-set-all(bool);
+    callback picker-confirm();
+    callback picker-cancel();
+
+    callback add-url(string);
+    callback cancel(int);
+    callback retry(int);
+    callback remove(int);
+    callback reveal(int);
+    callback clear-finished();
+    callback choose-dir();
+    callback open-dir();
+    callback settings-changed();
+    callback choose-cookies-file();
+    callback sign-in(int); // 0 YouTube, 1 Instagram, 2 X, 3 TikTok
+    callback cancel-sign-in();
+    callback sign-out();
+    callback update-ytdlp();
+    callback retry-setup();
+
+    property <bool> settings-open: false;
+    public function demo-open-settings() {
+        root.settings-open = true;
+    }
+
+    function submit() {
+        if (url.text != "") {
+            root.add-url(url.text);
+            url.text = "";
+        }
+    }
+
+    title: "UVD by Y. Pylypchuk";
+    // The caret starts in the link field, so Ctrl+V works straight after opening the app.
+    forward-focus: url;
+    icon: @image-url("icons/app.svg");
+    background: Theme.bg;
+    preferred-width: 980px;
+    preferred-height: 700px;
+    min-width: 860px;
+    min-height: 520px;
+    default-font-family: root.font-index == 1 ? "Literata" : "Inter";
+    default-font-size: 14px;
+
+    VerticalLayout {
+        padding: 22px;
+        padding-bottom: 14px;
+        spacing: 14px;
+
+        // header
+        HorizontalLayout {
+            spacing: 12px;
+            Image {
+                source: @image-url("icons/app.svg");
+                width: 36px;
+                height: 36px;
+            }
+            VerticalLayout {
+                alignment: center;
+                horizontal-stretch: 1;
+                HorizontalLayout {
+                    alignment: start;
+                    spacing: 7px;
+                    Text {
+                        text: "UVD";
+                        color: Theme.text;
+                        font-size: 18px;
+                        font-weight: 700;
+                        vertical-alignment: bottom;
+                    }
+                    Text {
+                        text: "by Y. Pylypchuk";
+                        color: Theme.muted;
+                        font-size: 14px;
+                        vertical-alignment: bottom;
+                    }
+                }
+                Text {
+                    text: root.active-count > 0 ? @tr("Downloads in progress: {}", root.active-count) : @tr("Video downloader");
+                    color: Theme.muted;
+                    font-size: 13px;
+                }
+            }
+            VerticalLayout {
+                alignment: center;
+                Button {
+                    text: @tr("Settings");
+                    icon: @image-url("icons/sliders.svg");
+                    has-icon: true;
+                    height: 36px;
+                    clicked => { root.settings-open = true; }
+                }
+            }
+        }
+
+        // link bar
+        HorizontalLayout {
+            spacing: 10px;
+            url := Field {
+                horizontal-stretch: 1;
+                placeholder: @tr("Paste a link from YouTube, TikTok, X, Instagram…");
+                accepted => { root.submit(); }
+            }
+            Button {
+                text: @tr("Paste");
+                icon: @image-url("icons/paste.svg");
+                has-icon: true;
+                height: 44px;
+                clicked => { url.paste(); }
+            }
+            Button {
+                text: @tr("Download");
+                icon: @image-url("icons/download.svg");
+                has-icon: true;
+                primary: true;
+                height: 44px;
+                enabled: url.text != "";
+                clicked => { root.submit(); }
+            }
+        }
+
+        // format options
+        HorizontalLayout {
+            spacing: 10px;
+            alignment: start;
+            Segmented {
+                options: [@tr("Video"), @tr("Audio"), @tr("Photos & GIFs")];
+                current <=> root.mode-index;
+                changed => { root.settings-changed(); }
+            }
+            if root.mode-index == 0: Segmented {
+                options: [@tr("Best"), "4K", "1440p", "1080p", "720p", "480p"];
+                current <=> root.quality-index;
+                changed => { root.settings-changed(); }
+            }
+            if root.mode-index == 0: Segmented {
+                options: ["MP4", "MKV"];
+                current <=> root.container-index;
+                changed => { root.settings-changed(); }
+            }
+            if root.mode-index == 2: Text {
+                text: @tr("Saves all photos and GIFs of a post");
+                color: Theme.muted;
+                font-size: 13px;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+            if root.mode-index == 1: Segmented {
+                options: ["MP3", "M4A", "Opus", "FLAC"];
+                current <=> root.audio-format-index;
+                changed => { root.settings-changed(); }
+            }
+        }
+
+        HorizontalLayout {
+            spacing: 26px;
+            alignment: start;
+            LabeledSwitch {
+                text: @tr("Subtitles");
+                checked <=> root.subtitles;
+                toggled => { root.settings-changed(); }
+            }
+            LabeledSwitch {
+                text: @tr("Embed cover image");
+                checked <=> root.embed-thumb;
+                toggled => { root.settings-changed(); }
+            }
+            LabeledSwitch {
+                text: @tr("Browser cookies (18+)");
+                checked <=> root.use-cookies;
+                toggled => { root.settings-changed(); }
+            }
+        }
+
+        // queue
+        Rectangle {
+            vertical-stretch: 1;
+            if root.items.length == 0: VerticalLayout {
+                alignment: center;
+                spacing: 10px;
+                HorizontalLayout {
+                    alignment: center;
+                    Rectangle {
+                        width: 56px;
+                        height: 56px;
+                        border-radius: 16px;
+                        background: Theme.surface;
+                        border-width: 1px;
+                        border-color: Theme.border;
+                        Image {
+                            source: @image-url("icons/download.svg");
+                            colorize: Theme.muted;
+                            width: 24px;
+                            height: 24px;
+                        }
+                    }
+                }
+                Text {
+                    text: @tr("Nothing here yet");
+                    color: Theme.text;
+                    font-size: 15px;
+                    font-weight: 600;
+                    horizontal-alignment: center;
+                }
+                Text {
+                    text: @tr("Paste a link above and press Download.");
+                    color: Theme.muted;
+                    font-size: 13px;
+                    horizontal-alignment: center;
+                }
+            }
+            // 14px wider than the space it sits in: the scrollbar goes into the window margin,
+            // so the cards end exactly where the link bar and the footer buttons end.
+            if root.items.length > 0: ListView {
+                x: 0;
+                width: parent.width + 14px;
+                for item in root.items: Rectangle {
+                    height: 112px;
+                    QueueCard {
+                        x: 0;
+                        y: 0;
+                        width: parent.width - 14px;
+                        height: 102px;
+                        item: item;
+                        cancel => { root.cancel(item.id); }
+                        retry => { root.retry(item.id); }
+                        remove => { root.remove(item.id); }
+                        reveal => { root.reveal(item.id); }
+                    }
+                }
+            }
+        }
+
+        // footer
+        Rectangle {
+            height: 1px;
+            background: Theme.border;
+        }
+        HorizontalLayout {
+            spacing: 10px;
+            VerticalLayout {
+                alignment: center;
+                Image {
+                    source: @image-url("icons/folder.svg");
+                    colorize: Theme.muted;
+                    width: 16px;
+                    height: 16px;
+                }
+            }
+            Text {
+                text: root.out-dir;
+                color: Theme.muted;
+                font-size: 13px;
+                overflow: elide;
+                vertical-alignment: center;
+                horizontal-stretch: 1;
+            }
+            Button {
+                text: @tr("Change folder");
+                height: 34px;
+                clicked => { root.choose-dir(); }
+            }
+            Button {
+                text: @tr("Open folder");
+                height: 34px;
+                clicked => { root.open-dir(); }
+            }
+            Button {
+                text: @tr("Clear finished");
+                height: 34px;
+                enabled: root.finished-count > 0;
+                clicked => { root.clear-finished(); }
+            }
+        }
+    }
+
+    // settings panel
+    if root.settings-open: Rectangle {
+        background: #000000a0;
+        TouchArea {
+            clicked => { root.settings-open = false; }
+        }
+        Rectangle {
+            x: parent.width - self.width;
+            width: 470px;
+            height: parent.height;
+            background: Theme.surface;
+            border-width: 1px;
+            border-color: Theme.border;
+            TouchArea { }
+            VerticalLayout {
+            // Scrolls when the window is too short to show everything.
+            Flickable {
+                vertical-stretch: 1;
+                content-width: self.width;
+                content-height: max(self.height, sheet.preferred-height);
+            sheet := VerticalLayout {
+                width: parent.content-width;
+                padding: 22px;
+                spacing: 12px;
+                alignment: start;
+                HorizontalLayout {
+                    Text {
+                        text: @tr("Settings");
+                        color: Theme.text;
+                        font-size: 18px;
+                        font-weight: 700;
+                        vertical-alignment: center;
+                        horizontal-stretch: 1;
+                    }
+                    CloseButton {
+                        clicked => { root.settings-open = false; }
+                    }
+                }
+
+                // Language comes first so it can be found whatever language is showing.
+                SectionTitle { text: @tr("Language"); }
+                HorizontalLayout {
+                    alignment: start;
+                    Segmented {
+                        options: ["English", "Українська", "Deutsch", "Italiano", "Español"];
+                        current <=> root.language-index;
+                        changed => { root.settings-changed(); }
+                    }
+                }
+                Rectangle { height: 1px; background: Theme.border; }
+
+                SectionTitle { text: @tr("Age-restricted videos"); }
+                Hint {
+                    text: @tr("Some videos only play when you're signed in. UVD can borrow the sign-in cookies from a browser where you're logged in (YouTube, X, TikTok, Instagram). Nothing is uploaded; the cookies go straight to the download tools on this computer.");
+                }
+                Text {
+                    text: @tr("Sign in with your browser");
+                    color: Theme.text;
+                    font-size: 13px;
+                    font-weight: 600;
+                }
+                HorizontalLayout {
+                    spacing: 8px;
+                    alignment: start;
+                    for site[i] in ["YouTube", "Instagram", "X", "TikTok"]: Button {
+                        text: site;
+                        height: 32px;
+                        enabled: !root.signin-busy;
+                        clicked => { root.sign-in(i); }
+                    }
+                }
+                Hint {
+                    text: root.signin-status != "" ? root.signin-status : @tr("Opens your default browser in a separate window just for UVD. The sign-in is saved on this computer.");
+                    color: root.signin-status == "" ? Theme.muted : root.signin-failed ? Theme.err : root.signin-busy ? Theme.text : Theme.ok;
+                }
+                // On its own row so long translations never push it off the panel.
+                if root.signin-busy || root.signed-in: HorizontalLayout {
+                    alignment: start;
+                    if root.signin-busy: Button {
+                        text: @tr("Cancel");
+                        height: 32px;
+                        clicked => { root.cancel-sign-in(); }
+                    }
+                    if root.signed-in && !root.signin-busy: Button {
+                        text: @tr("Sign out");
+                        height: 32px;
+                        clicked => { root.sign-out(); }
+                    }
+                }
+                Rectangle { height: 1px; background: Theme.border; }
+                LabeledSwitch {
+                    text: @tr("Use browser cookies");
+                    checked <=> root.use-cookies;
+                    toggled => { root.settings-changed(); }
+                }
+                Segmented {
+                    options: ["Firefox", "Chrome", "Edge", "Brave", "Opera", "Vivaldi"];
+                    current <=> root.browser-index;
+                    opacity: root.use-cookies && root.cookies-file == "" ? 1 : 0.45;
+                    changed => { root.settings-changed(); }
+                }
+                Hint {
+                    text: @tr("Firefox is the most reliable. Chrome and Edge lock their cookies while running, so close them first or use a cookies.txt file instead.");
+                }
+                HorizontalLayout {
+                    spacing: 8px;
+                    Text {
+                        text: root.cookies-file == "" ? @tr("No cookies.txt file selected") : root.cookies-file;
+                        color: root.cookies-file == "" ? Theme.muted : Theme.text;
+                        font-size: 13px;
+                        overflow: elide;
+                        vertical-alignment: center;
+                        horizontal-stretch: 1;
+                    }
+                    if root.cookies-file != "": Button {
+                        text: @tr("Remove");
+                        height: 32px;
+                        clicked => {
+                            root.cookies-file = "";
+                            root.settings-changed();
+                        }
+                    }
+                    Button {
+                        text: @tr("Choose file");
+                        height: 32px;
+                        clicked => { root.choose-cookies-file(); }
+                    }
+                }
+
+                Rectangle { height: 1px; background: Theme.border; }
+                SectionTitle { text: @tr("Subtitle languages"); }
+                Field {
+                    height: 38px;
+                    text <=> root.sub-langs;
+                    placeholder: "en,uk";
+                    edited => { root.settings-changed(); }
+                }
+                Hint { text: @tr("Language codes separated by commas, used when Subtitles is on."); }
+
+                Rectangle { height: 1px; background: Theme.border; }
+                SectionTitle { text: @tr("Downloads at the same time"); }
+                HorizontalLayout {
+                    alignment: start;
+                    Segmented {
+                        options: ["1", "2", "3", "4"];
+                        current <=> root.concurrency-index;
+                        changed => { root.settings-changed(); }
+                    }
+                }
+
+                Rectangle { height: 1px; background: Theme.border; }
+                SectionTitle { text: @tr("Font"); }
+                HorizontalLayout {
+                    alignment: start;
+                    Segmented {
+                        options: ["Inter", "Literata"];
+                        current <=> root.font-index;
+                        changed => { root.settings-changed(); }
+                    }
+                }
+
+                Rectangle { height: 1px; background: Theme.border; }
+                SectionTitle { text: "yt-dlp"; }
+                HorizontalLayout {
+                    spacing: 8px;
+                    Text {
+                        text: (root.ytdlp-version == "" ? @tr("yt-dlp version unknown") : @tr("yt-dlp version {}", root.ytdlp-version)) + (root.update-note == "" ? "" : "  ·  " + root.update-note);
+                        color: Theme.muted;
+                        font-size: 13px;
+                        overflow: elide;
+                        vertical-alignment: center;
+                        horizontal-stretch: 1;
+                    }
+                    Button {
+                        text: root.updating ? @tr("Updating…") : @tr("Check for update");
+                        height: 32px;
+                        enabled: !root.updating;
+                        clicked => { root.update-ytdlp(); }
+                    }
+                }
+                Hint { text: @tr("If downloads suddenly stop working, updating yt-dlp usually fixes it."); }
+            }
+            }
+            // Always visible at the bottom of the panel.
+            Rectangle { height: 1px; background: Theme.border; }
+            VerticalLayout {
+                padding-left: 22px;
+                padding-right: 22px;
+                padding-top: 12px;
+                padding-bottom: 14px;
+                spacing: 3px;
+                Text {
+                    text: @tr("Version {}", root.app-version);
+                    color: Theme.text;
+                    font-size: 13px;
+                    font-weight: 600;
+                }
+                Text {
+                    text: @tr("Developed by Y. Pylypchuk");
+                    color: Theme.muted;
+                    font-size: 11px;
+                }
+            }
+            }
+        }
+    }
+
+    // choose which videos of a playlist to download
+    if root.picker-visible: Rectangle {
+        background: #000000c8;
+        TouchArea { }
+        Rectangle {
+            width: min(parent.width - 80px, 720px);
+            height: min(parent.height - 60px, 660px);
+            border-radius: 18px;
+            background: Theme.surface;
+            border-width: 1px;
+            border-color: Theme.border;
+            VerticalLayout {
+                padding: 22px;
+                spacing: 14px;
+                HorizontalLayout {
+                    spacing: 10px;
+                    VerticalLayout {
+                        horizontal-stretch: 1;
+                        spacing: 4px;
+                        Text {
+                            text: @tr("Choose videos to download");
+                            color: Theme.text;
+                            font-size: 17px;
+                            font-weight: 700;
+                        }
+                        Text {
+                            text: root.picker-title;
+                            color: Theme.muted;
+                            font-size: 13px;
+                            overflow: elide;
+                        }
+                    }
+                    VerticalLayout {
+                        alignment: center;
+                        CloseButton {
+                            clicked => { root.picker-cancel(); }
+                        }
+                    }
+                }
+                HorizontalLayout {
+                    spacing: 8px;
+                    Button {
+                        text: @tr("Select all");
+                        height: 32px;
+                        enabled: root.picker-selected < root.picker-items.length;
+                        clicked => { root.picker-set-all(true); }
+                    }
+                    Button {
+                        text: @tr("Clear selection");
+                        height: 32px;
+                        enabled: root.picker-selected > 0;
+                        clicked => { root.picker-set-all(false); }
+                    }
+                    Text {
+                        text: @tr("Selected: {} of {}", root.picker-selected, root.picker-items.length);
+                        color: Theme.muted;
+                        font-size: 13px;
+                        horizontal-alignment: right;
+                        vertical-alignment: center;
+                        horizontal-stretch: 1;
+                    }
+                }
+                Rectangle {
+                    vertical-stretch: 1;
+                    border-radius: 12px;
+                    background: Theme.bg;
+                    border-width: 1px;
+                    border-color: Theme.border;
+                    clip: true;
+                    ListView {
+                        x: 1px;
+                        y: 1px;
+                        width: parent.width - 2px;
+                        height: parent.height - 2px;
+                        for item[i] in root.picker-items: Rectangle {
+                            height: 72px;
+                            background: row-ta.has-hover ? Theme.surface-2 : transparent;
+                            animate background { duration: 100ms; }
+                            row-ta := TouchArea {
+                                mouse-cursor: pointer;
+                                clicked => { root.picker-toggle(i); }
+                            }
+                            // divider between rows
+                            if i > 0: Rectangle {
+                                x: 16px;
+                                y: 0;
+                                width: parent.width - 32px;
+                                height: 1px;
+                                background: Theme.border;
+                                opacity: 0.6;
+                            }
+                            HorizontalLayout {
+                                padding-left: 16px;
+                                padding-right: 22px;
+                                spacing: 14px;
+                                VerticalLayout {
+                                    alignment: center;
+                                    CheckMark { checked: item.checked; }
+                                }
+                                // preview with the duration in its corner
+                                VerticalLayout {
+                                    alignment: center;
+                                    Rectangle {
+                                        width: 96px;
+                                        height: 54px;
+                                        border-radius: 8px;
+                                        background: Theme.surface-3;
+                                        clip: true;
+                                        opacity: item.checked ? 1 : 0.4;
+                                        animate opacity { duration: 120ms; }
+                                        if !item.has-thumb: Image {
+                                            source: @image-url("icons/video.svg");
+                                            colorize: Theme.muted;
+                                            width: 18px;
+                                            height: 18px;
+                                        }
+                                        if item.has-thumb: Image {
+                                            source: item.thumb;
+                                            width: parent.width;
+                                            height: parent.height;
+                                            image-fit: cover;
+                                        }
+                                        if item.duration != "": Rectangle {
+                                            x: parent.width - self.width - 4px;
+                                            y: parent.height - self.height - 4px;
+                                            width: dur.preferred-width + 10px;
+                                            height: 18px;
+                                            border-radius: 5px;
+                                            background: #000000c8;
+                                            dur := Text {
+                                                text: item.duration;
+                                                color: white;
+                                                font-size: 11px;
+                                                font-weight: 600;
+                                            }
+                                        }
+                                    }
+                                }
+                                VerticalLayout {
+                                    alignment: center;
+                                    spacing: 5px;
+                                    horizontal-stretch: 1;
+                                    Text {
+                                        text: item.title;
+                                        color: item.checked ? Theme.text : Theme.muted;
+                                        font-size: 14px;
+                                        font-weight: 600;
+                                        overflow: elide;
+                                    }
+                                    Text {
+                                        text: item.info == "" ? "#" + item.number : "#" + item.number + "  ·  " + item.info;
+                                        color: Theme.muted;
+                                        font-size: 12px;
+                                        overflow: elide;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                HorizontalLayout {
+                    alignment: end;
+                    spacing: 8px;
+                    Button {
+                        text: @tr("Cancel");
+                        height: 38px;
+                        clicked => { root.picker-cancel(); }
+                    }
+                    Button {
+                        text: @tr("Download selected ({})", root.picker-selected);
+                        icon: @image-url("icons/download.svg");
+                        has-icon: true;
+                        primary: true;
+                        height: 38px;
+                        enabled: root.picker-selected > 0;
+                        clicked => { root.picker-confirm(); }
+                    }
+                }
+            }
+        }
+    }
+
+    // first-run setup
+    if root.setup-visible: Rectangle {
+        background: #000000c8;
+        TouchArea { }
+        Rectangle {
+            width: 440px;
+            height: card.preferred-height;
+            border-radius: 18px;
+            background: Theme.surface;
+            border-width: 1px;
+            border-color: Theme.border;
+            card := VerticalLayout {
+                padding: 26px;
+                spacing: 12px;
+                Text {
+                    text: root.setup-error == "" ? @tr("Setting up UVD") : @tr("Setup didn't finish");
+                    color: Theme.text;
+                    font-size: 17px;
+                    font-weight: 700;
+                }
+                Hint {
+                    text: root.setup-error == "" ? @tr("Downloading the tools UVD needs (yt-dlp, FFmpeg, Deno, gallery-dl) from their official release pages. This happens once and takes a minute or two.") : root.setup-error;
+                    color: root.setup-error == "" ? Theme.muted : Theme.err;
+                }
+                if root.setup-error == "": Rectangle {
+                    height: 6px;
+                    border-radius: 3px;
+                    background: Theme.surface-3;
+                    clip: true;
+                    if root.setup-progress >= 0: Rectangle {
+                        x: 0;
+                        width: parent.width * clamp(root.setup-progress, 0, 1);
+                        border-radius: 3px;
+                        background: Theme.accent-gradient;
+                    }
+                    if root.setup-progress < 0: Rectangle {
+                        property <float> t: mod(animation-tick() / 1ms, 1300) / 1300;
+                        x: (parent.width + self.width) * self.t - self.width;
+                        width: parent.width * 0.3;
+                        border-radius: 3px;
+                        background: Theme.accent-gradient;
+                    }
+                }
+                if root.setup-error == "": Text {
+                    text: root.setup-text + (root.setup-progress >= 0 ? "  ·  " + round(root.setup-progress * 100) + "%" : "");
+                    color: Theme.muted;
+                    font-size: 13px;
+                }
+                if root.setup-error != "": HorizontalLayout {
+                    alignment: end;
+                    Button {
+                        text: @tr("Try again");
+                        primary: true;
+                        height: 36px;
+                        clicked => { root.retry-setup(); }
+                    }
+                }
+            }
+        }
+    }
+}
